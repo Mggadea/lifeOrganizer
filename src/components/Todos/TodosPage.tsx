@@ -26,7 +26,7 @@ export default function TodosPage({
   const [loading, setLoading] = useState(true)
 
   const [title, setTitle] = useState('')
-  const [categoryId, setCategoryId] = useState<string>('')
+  // The active filter chip doubles as the target category for new tasks.
   const [filter, setFilter] = useState<string>('all')
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [showAddCategory, setShowAddCategory] = useState(false)
@@ -40,7 +40,6 @@ export default function TodosPage({
     ])
     setCategories(cats ?? [])
     setTodos(t ?? [])
-    if (cats && cats.length && !categoryId) setCategoryId(cats[0].id)
     setLoading(false)
   }
 
@@ -64,6 +63,8 @@ export default function TodosPage({
       (a, b) => Number(a.completed) - Number(b.completed),
     )
   }, [todos, filter])
+
+  const activeCategory = filter === 'all' ? undefined : categoryById[filter]
 
   const pickedTodo = pickedId
     ? (todos.find((t) => t.id === pickedId && !t.completed) ?? null)
@@ -89,7 +90,8 @@ export default function TodosPage({
       .insert({
         user_id: user.id,
         title: trimmed,
-        category_id: categoryId || null,
+        // Created in whichever category the tab selector is on ("All" → none).
+        category_id: filter === 'all' ? null : filter,
       })
       .select()
       .single()
@@ -142,7 +144,6 @@ export default function TodosPage({
       ),
     )
     if (filter === cat.id) setFilter('all')
-    if (categoryId === cat.id) setCategoryId('')
     await supabase.from('categories').delete().eq('id', cat.id)
   }
 
@@ -171,78 +172,6 @@ export default function TodosPage({
   return (
     <div className={styles.page}>
       <h1 className={styles.h1}>To-dos</h1>
-
-      <form className={styles.addRow} onSubmit={addTodo}>
-        <input
-          className={styles.addInput}
-          placeholder="Add a task…"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <select
-          className={styles.select}
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-        >
-          <option value="">No category</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <button className={styles.addBtn} type="submit">
-          Add
-        </button>
-      </form>
-
-      <div className={styles.toolbar}>
-        <button className={styles.randomBtn} onClick={pickRandom}>
-          🎲 Pick a random task
-        </button>
-      </div>
-
-      {pickedTodo && (
-        <div className={styles.pickBanner}>
-          <div className={styles.pickText}>
-            <span className={styles.pickKicker}>Do this now</span>
-            <span className={styles.pickTitle}>{pickedTodo.title}</span>
-          </div>
-          <div className={styles.pickActions}>
-            <button
-              className={styles.pickFocus}
-              onClick={() =>
-                onFocus({
-                  type: 'todo',
-                  id: pickedTodo.id,
-                  label: pickedTodo.title,
-                })
-              }
-            >
-              ◐ Focus
-            </button>
-            <button
-              className={styles.pickDone}
-              onClick={() => {
-                toggleTodo(pickedTodo)
-                setPickedId(null)
-              }}
-            >
-              ✓ Done
-            </button>
-            <button className={styles.pickAgain} onClick={pickRandom}>
-              🎲 Again
-            </button>
-            <button
-              className={styles.pickClose}
-              onClick={() => setPickedId(null)}
-              aria-label="Dismiss"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
 
       <div className={styles.filters}>
         <button
@@ -314,6 +243,22 @@ export default function TodosPage({
         </ul>
       )}
 
+      <form className={styles.addRow} onSubmit={addTodo}>
+        <input
+          className={styles.addInput}
+          placeholder={
+            activeCategory
+              ? `Add a task to ${activeCategory.name}…`
+              : 'Add a task…'
+          }
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <button className={styles.addBtn} type="submit">
+          Add
+        </button>
+      </form>
+
       <ul className={styles.list}>
         {visibleTodos.length === 0 && (
           <li className={styles.empty}>Nothing here yet. Add a task above.</li>
@@ -370,6 +315,52 @@ export default function TodosPage({
           )
         })}
       </ul>
+
+      {/* Pinned above the bottom nav so the dice is reachable at any scroll
+          position; the pick itself surfaces right on top of the button. */}
+      <div className={styles.dock}>
+        {pickedTodo && (
+          <div className={styles.pickBanner}>
+            <div className={styles.pickText}>
+              <span className={styles.pickKicker}>Do this now</span>
+              <span className={styles.pickTitle}>{pickedTodo.title}</span>
+            </div>
+            <div className={styles.pickActions}>
+              <button
+                className={styles.pickFocus}
+                onClick={() =>
+                  onFocus({
+                    type: 'todo',
+                    id: pickedTodo.id,
+                    label: pickedTodo.title,
+                  })
+                }
+              >
+                ◐ Focus
+              </button>
+              <button
+                className={styles.pickDone}
+                onClick={() => {
+                  toggleTodo(pickedTodo)
+                  setPickedId(null)
+                }}
+              >
+                ✓ Done
+              </button>
+              <button
+                className={styles.pickClose}
+                onClick={() => setPickedId(null)}
+                aria-label="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+        <button className={styles.randomBtn} onClick={pickRandom}>
+          🎲 {pickedTodo ? 'Pick another task' : 'Pick a random task'}
+        </button>
+      </div>
     </div>
   )
 }

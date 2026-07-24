@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* Room for the fixed random-task dock at the bottom of the viewport. */
+  padding-bottom: 64px;
 }
 
 .h1 {
@@ -98,15 +100,6 @@
   box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
-.select {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 8px;
-  background: var(--surface);
-  color: var(--text);
-  max-width: 130px;
-}
-
 .addBtn {
   border: none;
   background: var(--accent);
@@ -121,24 +114,41 @@
   opacity: 0.9;
 }
 
-.toolbar {
+/* Floats over the page, just above the app's bottom tab bar. */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 20;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  /* Let clicks through the empty gutters to the list underneath. */
+  pointer-events: none;
+}
+
+.dock > * {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 680px;
 }
 
 .randomBtn {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  border: none;
+  background: var(--primary);
+  color: #fff;
   border-radius: 999px;
-  padding: 9px 16px;
-  font-weight: 650;
-  font-size: 0.9rem;
+  padding: 13px 20px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
 }
 
 .randomBtn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: var(--primary-soft);
+  opacity: 0.92;
 }
 
 .pickBanner {
@@ -151,7 +161,7 @@
   color: var(--accent-contrast);
   border-radius: var(--radius);
   padding: 14px 16px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
 }
 
 .pickText {
@@ -183,7 +193,6 @@
 
 .pickFocus,
 .pickDone,
-.pickAgain,
 .pickClose {
   border: none;
   border-radius: 999px;
@@ -202,11 +211,6 @@
   color: #fff;
 }
 
-.pickAgain {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-}
-
 .pickClose {
   background: transparent;
   color: rgba(255, 255, 255, 0.7);
@@ -214,8 +218,7 @@
 }
 
 .pickFocus:hover,
-.pickDone:hover,
-.pickAgain:hover {
+.pickDone:hover {
   opacity: 0.9;
 }
 
