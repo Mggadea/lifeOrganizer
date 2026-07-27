@@ -17,6 +17,17 @@ export interface Todo {
   created_at: string
 }
 
+/** A single line of a to-do's checklist (e.g. one item on a shopping list). */
+export interface TodoItem {
+  id: string
+  user_id: string
+  todo_id: string
+  content: string
+  completed: boolean
+  position: number
+  created_at: string
+}
+
 export interface Habit {
   id: string
   user_id: string

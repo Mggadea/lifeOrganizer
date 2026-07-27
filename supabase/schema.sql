@@ -29,6 +29,17 @@ create table if not exists public.todos (
   created_at  timestamptz not null default now()
 );
 
+-- Checklist lines belonging to a todo (e.g. the shopping list for "Supermarket").
+create table if not exists public.todo_items (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  todo_id    uuid not null references public.todos (id) on delete cascade,
+  content    text not null,
+  completed  boolean not null default false,
+  position   integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------------
 -- HABITS
 -- ---------------------------------------------------------------------------
@@ -69,6 +80,7 @@ create table if not exists public.pomodoro_sessions (
 -- ---------------------------------------------------------------------------
 alter table public.categories        enable row level security;
 alter table public.todos             enable row level security;
+alter table public.todo_items        enable row level security;
 alter table public.habits            enable row level security;
 alter table public.habit_logs        enable row level security;
 alter table public.pomodoro_sessions enable row level security;
@@ -80,6 +92,10 @@ create policy "own categories" on public.categories
 
 drop policy if exists "own todos" on public.todos;
 create policy "own todos" on public.todos
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own todo_items" on public.todo_items;
+create policy "own todo_items" on public.todo_items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "own habits" on public.habits;
@@ -121,5 +137,6 @@ create trigger on_auth_user_created
 -- Helpful indexes
 create index if not exists idx_todos_user       on public.todos (user_id);
 create index if not exists idx_todos_category   on public.todos (category_id);
+create index if not exists idx_todo_items_todo  on public.todo_items (todo_id, position);
 create index if not exists idx_habit_logs_habit on public.habit_logs (habit_id, log_date);
 create index if not exists idx_pomodoro_user    on public.pomodoro_sessions (user_id, started_at);
